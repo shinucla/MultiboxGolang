@@ -1,0 +1,4 @@
+/dist/
+/multibox.exe
+config.json
+*.exe

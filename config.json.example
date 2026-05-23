@@ -1,0 +1,48 @@
+{
+  "wow_exe": "C:\\D_Drive\\Games\\World of Warcraft - WOTLK 3.3.5a\\Wow.exe",
+  "wow_dir": "C:\\D_Drive\\Games\\World of Warcraft - WOTLK 3.3.5a",
+  "window_title": "World of Warcraft",
+  "layout": {
+    "columns": 2,
+    "width": 1920,
+    "height": 1080,
+    "gap_x": 0,
+    "gap_y": 0,
+    "origin_x": 0,
+    "origin_y": 0
+  },
+  "controls": {
+    "focus_next_hotkey": "F11",
+    "focus_leader_hotkey": "F10",
+    "commands": [
+      { "name": "follow", "hotkey": "F8", "slash": "/mb follow", "all": true },
+      { "name": "assist", "hotkey": "F9", "slash": "/mb assist", "all": true },
+      { "name": "stop", "hotkey": "Ctrl+F8", "slash": "/mb stop", "all": true }
+    ]
+  },
+  "timing": {
+    "before_login_sec": 2,
+    "after_launch_sec": 2,
+    "after_username_sec": 2,
+    "after_password_sec": 2,
+    "after_login_submit_sec": 2,
+    "key_delay_ms": 120,
+    "between_clients_sec": 2
+  },
+  "accounts": [
+    {
+      "label": "main",
+      "username": "account1",
+      "password": "password1",
+      "role": "leader",
+      "window_slot": 0
+    },
+    {
+      "label": "alt1",
+      "username": "account2",
+      "password": "password2",
+      "role": "follower",
+      "window_slot": 1
+    }
+  ]
+}
