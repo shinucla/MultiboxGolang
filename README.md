@@ -55,7 +55,10 @@ Or copy `addon/MultiboxControl` to:
 
 | Hotkey | Action |
 |--------|--------|
-| Shift+G | Toggle multicast keystrokes (leader window only) |
+| Ctrl+G | Toggle nav key sync (W/A/S/D/Q/E) to followers (leader window only) |
+| Ctrl+F | Sync followers to follow leader (leader window only) |
+| Ctrl+R | Sync follower focus to leader focus (leader window only) |
+| Ctrl+M | Sync follower mount state to leader (leader window only) |
 | F11 | Focus next client |
 | F10 | Focus leader |
 | F8 | All clients: `/mb follow` |
@@ -70,6 +73,8 @@ Slash commands:
 
 - `/mb follow <name>` — follow a party member or named player
 - `/mb assist` — assist focus or target
+- `/mb syncfocus` — leader broadcasts focus unit name to party followers
+- `/mb syncmount` — leader broadcasts mounted/dismounted state to party followers
 - `/mb stop` — stop follow loop
 - `/mb role leader|follower` — set role for addon party sync
 - `/mb broadcast` — leader tells party addons to follow leader
@@ -99,8 +104,7 @@ multibox.exe -version
 
 - Each client is launched in order: credentials are submitted, then the next account starts after `timing.between_clients_sec`.
 - Realm and character selection are manual in each client while others continue launching.
-- After launch the app keeps running. Focus the **leader** window and press **Shift+G** to turn multicast on; press **Shift+G** again to turn it off.
-- With multicast on, keys pressed in the leader window are mirrored to all follower windows (e.g. `W` moves every character forward).
+- After launch the app keeps running. With the **leader** window focused, almost all keystrokes are mirrored to followers automatically. **W, A, S, D, Q, E** stay on the leader only until you press **Ctrl+G** to turn nav sync on (press **Ctrl+G** again to turn it off). Press **Ctrl+F** to make followers follow the leader. Press **Ctrl+R** to set every follower’s WoW focus to match the leader’s current focus. Press **Ctrl+M** to match every follower’s mount state to the leader (mounted or dismounted). Party, addon roles, and redeployed addon required for sync hotkeys.
 - Form a party in-game so follower addons receive leader broadcasts.
 - Set roles in-game with `/mb role leader` on the main and `/mb role follower` on alts when everyone is in the world.
 

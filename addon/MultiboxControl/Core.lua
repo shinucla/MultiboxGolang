@@ -76,6 +76,95 @@ local function startFollow(name)
     printMsg("Following " .. name)
 end
 
+local function applyFocusName(name)
+    if not name or name == "" then
+        printMsg("No focus name.")
+        return
+    end
+    for i = 1, 4 do
+        local u = "party" .. i
+        if UnitExists(u) and UnitName(u) == name then
+            RunMacroText("/focus " .. u)
+            printMsg("Focus: " .. name)
+            return
+        end
+    end
+    if UnitExists("target") and UnitName("target") == name then
+        RunMacroText("/focus")
+        printMsg("Focus: " .. name)
+        return
+    end
+    RunMacroText("/targetexact " .. name)
+    if UnitExists("target") and UnitName("target") == name then
+        RunMacroText("/focus")
+        printMsg("Focus: " .. name)
+        return
+    end
+    printMsg("Could not focus " .. name)
+end
+
+local function applyMountState(mounted)
+    if mounted then
+        if IsMounted() then
+            return
+        end
+        local n = GetNumCompanions and GetNumCompanions("MOUNT") or 0
+        if n > 0 then
+            CallCompanion("MOUNT", 1)
+            printMsg("Mounting.")
+            return
+        end
+        printMsg("No mount companion found.")
+        return
+    end
+    if IsMounted() then
+        if Dismount then
+            Dismount()
+        else
+            RunMacroText("/dismount")
+        end
+        printMsg("Dismounted.")
+    end
+end
+
+local function syncMountBroadcast()
+    if db.role ~= "leader" then
+        printMsg("Only leader can sync mount.")
+        return
+    end
+    local mounted = IsMounted() and "1" or "0"
+    if GetNumPartyMembers() == 0 then
+        printMsg("Not in a party — followers will not receive mount sync.")
+    end
+    SendAddonMessage(PREFIX, "MOUNT:" .. mounted, "PARTY")
+    if mounted == "1" then
+        printMsg("Sync mount: mounted")
+    else
+        printMsg("Sync mount: dismounted")
+    end
+end
+
+local function syncFocusBroadcast()
+    if db.role ~= "leader" then
+        printMsg("Only leader can sync focus.")
+        return
+    end
+    if not UnitExists("focus") then
+        printMsg("Leader has no focus.")
+        return
+    end
+    local name = UnitName("focus")
+    if not name then
+        printMsg("Leader has no focus.")
+        return
+    end
+    if GetNumPartyMembers() == 0 then
+        printMsg("Not in a party — followers will not receive focus sync.")
+    end
+    SendAddonMessage(PREFIX, "FOCUS:" .. name, "PARTY")
+    printMsg("Sync focus: " .. name)
+end
+
 local function assistFocus()
     if UnitExists("focus") then
         AssistUnit("focus")
@@ -125,13 +214,17 @@ local function onAddonMessage(prefix, message, _, sender)
         startFollow(arg)
     elseif cmd == "LEADER" and arg then
         printMsg("Leader is " .. arg)
+    elseif cmd == "FOCUS" and arg then
+        applyFocusName(arg)
+    elseif cmd == "MOUNT" and arg then
+        applyMountState(arg == "1")
     end
 end
 
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "PLAYER_LOGIN" then
         applyDefaults()
-        printMsg("Loaded. Commands: /mb follow|assist|stop|role|broadcast")
+        printMsg("Loaded. Commands: /mb follow|assist|syncfocus|syncmount|stop|role|broadcast")
     elseif event == "PARTY_MEMBERS_CHANGED" then
         if db.role == "leader" and GetNumPartyMembers() > 0 then
             SendAddonMessage(PREFIX, "LEADER:" .. UnitName("player"), "PARTY")
@@ -145,6 +238,8 @@ _G.MultiboxControl = {
     StartFollow = startFollow,
     StopFollow = stopFollow,
     AssistFocus = assistFocus,
+    SyncFocus = syncFocusBroadcast,
+    SyncMount = syncMountBroadcast,
     SetRole = setRole,
     BroadcastFollow = broadcastFollow,
     Print = printMsg,

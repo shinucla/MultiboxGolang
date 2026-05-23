@@ -17,10 +17,16 @@ func StartMulticast(Handle, []Handle, func(KeyEvent) (swallow bool)) error {
 
 func StopMulticast() {}
 
-func MulticastEnabled() bool { return false }
+func NavKeysSyncEnabled() bool { return false }
 
-func SetMulticastEnabled(bool) {}
+func SetNavKeysSyncEnabled(bool) {}
 
-func ShiftDown() bool { return false }
+func CtrlDown() bool { return false }
 
-func IsToggleMulticast(KeyEvent, bool) bool { return false }
+func IsToggleNavKeysSync(KeyEvent, bool) bool { return false }
+
+func IsSyncSlaveFollow(KeyEvent, bool) bool { return false }
+
+func IsSyncSlaveFocus(KeyEvent, bool) bool { return false }
+
+func IsSyncMount(KeyEvent, bool) bool { return false }

@@ -41,10 +41,10 @@ type KeyEvent struct {
 type multicastState struct {
 	master    windows.Handle
 	slaves    []windows.Handle
-	enabled   atomic.Bool
+	navSync   atomic.Bool // when true, W/A/S/D/Q/E also replicate to slaves
 	handler   func(KeyEvent) (swallow bool)
 	hook      windows.Handle
-	shiftDown atomic.Bool
+	ctrlDown  atomic.Bool
 	proc      uintptr
 }
 
@@ -87,24 +87,43 @@ func StopMulticast() {
 	globalMulticast = nil
 }
 
-func MulticastEnabled() bool {
+func NavKeysSyncEnabled() bool {
 	if globalMulticast == nil {
 		return false
 	}
-	return globalMulticast.enabled.Load()
+	return globalMulticast.navSync.Load()
 }
 
-func SetMulticastEnabled(on bool) {
+func SetNavKeysSyncEnabled(on bool) {
 	if globalMulticast != nil {
-		globalMulticast.enabled.Store(on)
+		globalMulticast.navSync.Store(on)
 	}
 }
 
-func ShiftDown() bool {
+func isNavKey(vk uint32) bool {
+	switch vk {
+	case vkW, vkA, vkS, vkD, vkQ, vkE:
+		return true
+	default:
+		return false
+	}
+}
+
+func shouldReplicateKey(vk uint32) bool {
 	if globalMulticast == nil {
 		return false
 	}
-	return globalMulticast.shiftDown.Load()
+	if isNavKey(vk) {
+		return globalMulticast.navSync.Load()
+	}
+	return true
+}
+
+func CtrlDown() bool {
+	if globalMulticast == nil {
+		return false
+	}
+	return globalMulticast.ctrlDown.Load()
 }
 
 func keyboardHookProc(code int, wParam uintptr, lParam uintptr) uintptr {
@@ -126,8 +145,8 @@ func keyboardHookProc(code int, wParam uintptr, lParam uintptr) uintptr {
 	}
 
 	switch event.VK {
-	case vkLShift, vkRShift, vkShift:
-		globalMulticast.shiftDown.Store(!event.KeyUp)
+	case vkLControl, vkRControl, vkControl:
+		globalMulticast.ctrlDown.Store(!event.KeyUp)
 	}
 
 	if !isMasterForeground(globalMulticast.master) {
@@ -140,7 +159,7 @@ func keyboardHookProc(code int, wParam uintptr, lParam uintptr) uintptr {
 		return 1
 	}
 
-	if globalMulticast.enabled.Load() {
+	if shouldReplicateKey(event.VK) {
 		replicateToSlaves(globalMulticast.slaves, event)
 	}
 
@@ -198,8 +217,20 @@ func keyLParam(scanCode uint32, extended bool, up bool) uintptr {
 	return lp
 }
 
-func IsToggleMulticast(e KeyEvent, shiftDown bool) bool {
-	return !e.KeyUp && e.VK == vkG && shiftDown
+func IsToggleNavKeysSync(e KeyEvent, ctrlDown bool) bool {
+	return !e.KeyUp && e.VK == vkG && ctrlDown
+}
+
+func IsSyncSlaveFollow(e KeyEvent, ctrlDown bool) bool {
+	return !e.KeyUp && e.VK == vkF && ctrlDown
+}
+
+func IsSyncSlaveFocus(e KeyEvent, ctrlDown bool) bool {
+	return !e.KeyUp && e.VK == vkR && ctrlDown
+}
+
+func IsSyncMount(e KeyEvent, ctrlDown bool) bool {
+	return !e.KeyUp && e.VK == vkM && ctrlDown
 }
 
 const llkhfExtended = 0x00000001

@@ -32,7 +32,7 @@ type Manager struct {
 	platform    wow.Platform
 	sessions    []*Session
 	focusIdx    int
-	multicast   bool
+	navKeysSync bool
 	projectRoot string
 }
 
@@ -93,7 +93,7 @@ func (m *Manager) LaunchAll() error {
 	}
 	m.focusIdx = m.cfg.LeaderIndex()
 	log.Println("all clients launched — app stays running")
-	log.Println("focus leader window, press Shift+G to toggle multicast keystrokes")
+	log.Println("focus leader window: keys multicast except WASDQE (Ctrl+G toggles nav sync), Ctrl+F follow, Ctrl+R focus, Ctrl+M mount")
 	return nil
 }
 
@@ -156,7 +156,7 @@ func (m *Manager) Run() error {
 	}
 	defer wow.StopMulticast()
 
-	log.Printf("leader: %q | slaves: %d | multicast: off (Shift+G on leader window)",
+	log.Printf("leader: %q | slaves: %d | keystroke multicast on (WASDQE leader-only until Ctrl+G)",
 		leader.Account.Label, len(m.slaveHandles()))
 	log.Printf("hotkeys: focus next=%s focus leader=%s",
 		m.cfg.Controls.FocusNextHotkey,
@@ -167,17 +167,57 @@ func (m *Manager) Run() error {
 }
 
 func (m *Manager) onKeyEvent(e wow.KeyEvent) bool {
-	if wow.IsToggleMulticast(e, wow.ShiftDown()) {
-		m.multicast = !m.multicast
-		wow.SetMulticastEnabled(m.multicast)
+	if wow.IsToggleNavKeysSync(e, wow.CtrlDown()) {
+		m.navKeysSync = !m.navKeysSync
+		wow.SetNavKeysSyncEnabled(m.navKeysSync)
 		state := "OFF"
-		if m.multicast {
+		if m.navKeysSync {
 			state = "ON"
 		}
-		log.Printf("multicast keystrokes: %s", state)
+		log.Printf("nav key sync (WASDQE): %s", state)
+		return true
+	}
+	if wow.IsSyncSlaveFollow(e, wow.CtrlDown()) {
+		m.syncSlaveFollow()
+		return true
+	}
+	if wow.IsSyncSlaveFocus(e, wow.CtrlDown()) {
+		m.syncSlaveFocus()
+		return true
+	}
+	if wow.IsSyncMount(e, wow.CtrlDown()) {
+		m.syncMount()
 		return true
 	}
 	return false
+}
+
+func (m *Manager) syncSlaveFollow() {
+	m.sendLeaderSlash("/mb broadcast", "sync slave follow")
+}
+
+func (m *Manager) syncSlaveFocus() {
+	m.sendLeaderSlash("/mb syncfocus", "sync slave focus")
+}
+
+func (m *Manager) sendLeaderSlash(slash, label string) {
+	leader := m.leaderSession()
+	if leader == nil {
+		return
+	}
+	if err := leader.Input.TypeText(slash, m.cfg.Timing.KeyDelay()); err != nil {
+		log.Printf("%s: %v", label, err)
+		return
+	}
+	if err := leader.Input.PressEnter(m.cfg.Timing.KeyDelay()); err != nil {
+		log.Printf("%s enter: %v", label, err)
+		return
+	}
+	log.Printf("%s: sent %s on leader", label, slash)
+}
+
+func (m *Manager) syncMount() {
+	m.sendLeaderSlash("/mb syncmount", "sync mount")
 }
 
 func (m *Manager) onHotkey(id int) {

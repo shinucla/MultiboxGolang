@@ -11,6 +11,8 @@ SlashCmdList["MULTIBOX"] = function(msg)
         MultiboxControl.Print("Commands:")
         MultiboxControl.Print("  /mb follow <name>  - follow player")
         MultiboxControl.Print("  /mb assist         - assist focus/target")
+        MultiboxControl.Print("  /mb syncfocus      - leader: party focus = your focus")
+        MultiboxControl.Print("  /mb syncmount      - leader: party mount state = yours")
         MultiboxControl.Print("  /mb stop           - stop follow")
         MultiboxControl.Print("  /mb role leader|follower")
         MultiboxControl.Print("  /mb broadcast      - leader: tell party to follow")
@@ -25,6 +27,10 @@ SlashCmdList["MULTIBOX"] = function(msg)
         MultiboxControl.StartFollow(name)
     elseif cmd == "assist" then
         MultiboxControl.AssistFocus()
+    elseif cmd == "syncfocus" then
+        MultiboxControl.SyncFocus()
+    elseif cmd == "syncmount" then
+        MultiboxControl.SyncMount()
     elseif cmd == "stop" then
         MultiboxControl.StopFollow()
     elseif cmd == "role" then
